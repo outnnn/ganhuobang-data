@@ -1,0 +1,7 @@
+{
+  "versionCode": 9,
+  "versionName": "1.1.0",
+  "date": "2026-12-03",
+  "notes": "1. 支持免 Key 每日自动更新榜单\n2. 新增「写代码」「中文」两项 Arena 官方评分\n3. 新增榜单升降/降价标记、一键分享文字与图片、应用内检查更新",
+  "apkUrl": "https://github.com/outnnn/ganhuobang-data/releases/download/v1.1.0/ganhuobang-1.1.0.apk"
+}
