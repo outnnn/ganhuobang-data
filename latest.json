@@ -1,8 +1,8 @@
 {
-  "versionCode": 128,
-  "versionName": "2.4.4",
+  "versionCode": 135,
+  "versionName": "2.4.11",
   "date": "2026-12-09",
-  "notes": "干活榜 2.4.4 正式发布版",
-  "apkUrl": "https://github.com/outnnn/ganhuobang-data/releases/download/v2.4.4/ganhuobang-2.4.4.apk",
-  "sha256": "3d7bff31d008f2976d575e7f4f8ece9babb6f54b8228b362d1cfd1a6cc482e27"
+  "notes": "干活榜 2.4.11 正式发布版",
+  "apkUrl": "https://github.com/outnnn/ganhuobang-data/releases/download/v2.4.11/ganhuobang-2.4.11.apk",
+  "sha256": "9ea70a606541078850caaa6984d20c443abfed372a88196494c477b39da9c331"
 }
