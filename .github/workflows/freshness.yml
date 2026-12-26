@@ -1,0 +1,47 @@
+name: Freshness
+
+# Fails when the board or the website has not been renewed for too long; GitHub then sends an email.
+on:
+  schedule:
+    - cron: '41 2,8,14 * * *'
+  workflow_dispatch:
+    inputs:
+      hours:
+        description: 'Oldest board allowed, in hours (0 = try out the alarm)'
+        default: '7'
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HOURS: ${{ inputs.hours || '7' }}
+    steps:
+      - name: How old is what visitors see
+        run: |
+          cat > age.py <<'PY'
+          import datetime, re, sys
+          name, path, most = sys.argv[1], sys.argv[2], float(sys.argv[3])
+          m = re.search(r'"at":\s*"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ)"', open(path, encoding='utf-8').read())
+          if not m:
+              print(f'::error::{name}: no time found'); sys.exit(1)
+          at = datetime.datetime.strptime(m[1], '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=datetime.timezone.utc)
+          h = (datetime.datetime.now(datetime.timezone.utc) - at).total_seconds() / 3600
+          print(f'{name}: {m[1]}, {h:.1f} h old, {most:g} h allowed')
+          if h > most:
+              print(f'::error::{name} is {h:.1f} h old'); sys.exit(1)
+          PY
+          bad=0
+          look() { # name, address, hours allowed
+            if curl -fsSL --max-time 30 --retry 4 --retry-delay 20 --retry-all-errors "$2" -o got; then
+              python3 age.py "$1" got "$3" || bad=1
+            else
+              echo "::error::$1 cannot be opened"; bad=1
+            fi
+          }
+          look 'Board' https://outnnn.github.io/ganhuobang-data/snapshot.json "$HOURS"
+          look 'Board on the website' https://airuyun.com/data/feed.json "$((HOURS + 1))"
+          look 'Website pages' https://airuyun.com/data/snapshot.js "$((HOURS + 8))"
+          exit $bad
