@@ -1,0 +1,52 @@
+name: Publish
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  actions: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Put the page together
+        env:
+          BOARD_KEY: ${{ secrets.BOARD_KEY }}
+        run: |
+          mkdir site && cp index.html latest.json site/
+          openssl enc -d -aes-256-cbc -pbkdf2 -in board.bin -out site/snapshot.json -pass env:BOARD_KEY
+          python3 -c "import json;json.load(open('site/latest.json'));assert len(json.load(open('site/snapshot.json'))['models'])>10"
+      - id: pack
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+          retention-days: 1
+      - id: deploy
+        uses: actions/deploy-pages@v5
+      - name: Remove the package
+        if: always() && steps.pack.outputs.artifact_id
+        run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/${{ steps.pack.outputs.artifact_id }}"
+      - name: Is it online
+        run: |
+          for i in $(seq 24); do
+            curl -fsS --max-time 20 "${{ steps.deploy.outputs.page_url }}snapshot.json" -o /tmp/live.json && cmp -s /tmp/live.json site/snapshot.json && echo "online" && exit 0
+            sleep 5
+          done
+          echo "::error::The page does not show the newest board yet"; exit 1
